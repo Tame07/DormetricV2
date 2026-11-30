@@ -94,7 +94,8 @@ function renderAnalytics(){
  $("#amenityChart").innerHTML=a.amenities.map(x=>`<div class="amenity-row"><span>${safe(x.amenity)}</span><div class="amenity-track"><div class="amenity-fill" style="width:${x.count/total*100}%"></div></div><span class="amenity-count">${x.count}</span></div>`).join("");
  $("#avgRent").textContent=money(a.avgRent);$("#availableCount").textContent=a.availableCount;
  if(a.totalListings){
-  $("#statRange").textContent=a.minPrice===a.maxPrice?money(a.minPrice):`${money(a.minPrice)}–${money(a.maxPrice)}`;
+  // Keep the published monthly rent range from index.html (₱1,000–₱10,000).
+  // Do not overwrite it with the current listings’ minimum and maximum prices.
   const top=[...a.amenities].sort((x,y)=>y.count-x.count)[0];
   $("#amenityInsight").textContent=`${top.amenity} appears in ${top.count} of ${a.totalListings} published listings. Actual student preference should be measured through survey data, not listing counts alone.`;
  }
