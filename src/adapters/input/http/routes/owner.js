@@ -49,9 +49,9 @@ router.post('/dorms', (req, res) => {
   const image = resolveImage(req.body, null);
   const id = tx(() => {
     const info = db.prepare(`INSERT INTO dorms
-      (owner_id, name, location, price, utilities, room_type, spaces, distance_km, description, image, contact_name, is_published)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(req.user.id, v.name, v.location, v.price, v.utilities, v.room, v.spaces,
-      v.distance, v.description, image, v.contactName || req.user.name, v.isPublished ? 1 : 0);
+      (owner_id, name, location, price, utilities, room_type, spaces, distance_km, description, image, contact_name, is_published, latitude, longitude)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(req.user.id, v.name, v.location, v.price, v.utilities, v.room, v.spaces,
+      v.distance, v.description, image, v.contactName || req.user.name, v.isPublished ? 1 : 0, v.latitude, v.longitude);
     const dormId = Number(info.lastInsertRowid);
     setAmenities(dormId, v.amenities);
     return dormId;
@@ -68,9 +68,9 @@ router.put('/dorms/:id', (req, res) => {
   const image = resolveImage(req.body, existing.image);
   tx(() => {
     db.prepare(`UPDATE dorms SET name=?, location=?, price=?, utilities=?, room_type=?, spaces=?, distance_km=?,
-      description=?, image=?, contact_name=?, is_published=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      description=?, image=?, contact_name=?, is_published=?, latitude=?, longitude=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`)
       .run(v.name, v.location, v.price, v.utilities, v.room, v.spaces, v.distance, v.description, image,
-        v.contactName || req.user.name, v.isPublished ? 1 : 0, existing.id);
+        v.contactName || req.user.name, v.isPublished ? 1 : 0, v.latitude, v.longitude, existing.id);
     setAmenities(existing.id, v.amenities);
   });
   if (image !== existing.image) deleteUpload(existing.image);

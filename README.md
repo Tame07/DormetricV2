@@ -176,3 +176,27 @@ The existing API routes for authentication, owner management, student saved list
 
 Existing database records are preserved. Startup performs an additive/rebuild migration of the inquiries status constraint and adds `accepted_at` plus the `reviews` table. The session secret is intentionally not distributed; the application creates a new local secret on first startup unless `SESSION_SECRET` is configured in the environment.
 "# DormetricV2" 
+
+## Premium redesign and interactive dorm maps
+
+This update refreshes the visual theme to warm white, deep maroon, and restrained red accents while retaining the existing student, owner, inquiry, review, saved-listing, and analytics workflows.
+
+### Interactive location maps
+
+- Dormitory owners can search for an address/landmark or click the map to pin the property's exact location when adding or editing a listing.
+- The pin can be dragged to refine its position. The saved latitude and longitude are stored with the dorm record.
+- Students see an interactive OpenStreetMap/Leaflet map and a Google Maps directions link in the dormitory's **View details** window when an exact pin exists.
+- Existing dormitories are migrated automatically with nullable `latitude` and `longitude` fields. Existing locations are not guessed or silently geocoded; owners must add the exact pin themselves.
+- Leaflet and map tiles are loaded from their public CDNs. The owner address search uses the OpenStreetMap Nominatim search service.
+
+### Updating an existing deployment
+
+1. Back up your existing persistent `data` directory before deploying.
+2. Replace the application source with this updated project, keeping your existing `.env` values and persistent `data` directory.
+3. Install dependencies with `npm install` if needed.
+4. Start the app with `npm start` (Render will run the configured start command).
+5. The database startup migration adds the two nullable coordinate columns without deleting existing dormitory, account, inquiry, or review records.
+6. Sign in as each dormitory owner, open **Owner dashboard → My listings → Edit**, and pin the exact location on the map. Save the listing.
+7. Open **Find Dorms → View details** as a student to verify the map and directions link.
+
+Do not upload `.env`, `.git`, `node_modules`, or the local `data` folder to a public repository. Configure secrets and the persistent disk path through your hosting provider.

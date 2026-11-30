@@ -61,6 +61,16 @@ function validateDorm(body = {}) {
   v.contactName = str(body.contactName);
   if (v.contactName.length > 80) errors.contactName = 'Contact name must be 80 characters or fewer.';
 
+  const latRaw = body.latitude, lngRaw = body.longitude;
+  const hasLat = latRaw !== undefined && latRaw !== null && String(latRaw).trim() !== '';
+  const hasLng = lngRaw !== undefined && lngRaw !== null && String(lngRaw).trim() !== '';
+  if (hasLat !== hasLng) errors.coordinates = 'Choose a location on the map so both coordinates are saved.';
+  const latitude = hasLat ? Number(latRaw) : null, longitude = hasLng ? Number(lngRaw) : null;
+  if (hasLat && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) errors.latitude = 'Map latitude is invalid.';
+  if (hasLng && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) errors.longitude = 'Map longitude is invalid.';
+  v.latitude = hasLat && Number.isFinite(latitude) ? latitude : null;
+  v.longitude = hasLng && Number.isFinite(longitude) ? longitude : null;
+
   v.isPublished = body.isPublished === undefined ? true : Boolean(body.isPublished);
   return { errors, value: v };
 }

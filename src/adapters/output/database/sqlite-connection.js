@@ -72,6 +72,11 @@ CREATE INDEX IF NOT EXISTS idx_inquiries_student ON inquiries(student_id);
 
 // Safe, repeatable schema migration: add the explicit accepted state without
 // discarding existing inquiries or changing their IDs and timestamps.
+// Add optional map coordinates without rebuilding or deleting existing dorm records.
+const dormColumns = db.prepare('PRAGMA table_info(dorms)').all().map(column => column.name);
+if (!dormColumns.includes('latitude')) db.exec('ALTER TABLE dorms ADD COLUMN latitude REAL');
+if (!dormColumns.includes('longitude')) db.exec('ALTER TABLE dorms ADD COLUMN longitude REAL');
+
 const inquirySchema = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='inquiries'").get();
 if (inquirySchema && !/['\"]accepted['\"]/.test(inquirySchema.sql)) {
   db.exec(`

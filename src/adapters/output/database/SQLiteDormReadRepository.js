@@ -13,7 +13,7 @@ function toDorm(row) {
   return {
     id: row.id, name: row.name, location: row.location, price: row.price,
     utilities: row.utilities, room: row.room_type, spaces: row.spaces,
-    rating: row.display_rating ?? row.rating, reviewCount: row.review_count || 0, distance: row.distance_km, available: row.spaces > 0,
+    rating: row.display_rating ?? row.rating, reviewCount: row.review_count || 0, distance: row.distance_km, latitude: row.latitude ?? null, longitude: row.longitude ?? null, available: row.spaces > 0,
     amenities: row.amenity_list ? row.amenity_list.split('|').sort((a,b) => amenityOrder(a)-amenityOrder(b)) : [],
     image: row.image, description: row.description, owner: row.contact_name
   };

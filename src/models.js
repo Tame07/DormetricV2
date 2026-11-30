@@ -21,6 +21,8 @@ function toDorm(row) {
     spaces: row.spaces,
     rating: row.rating,
     distance: row.distance_km,
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
     available: row.spaces > 0,
     amenities: row.amenity_list ? row.amenity_list.split('|').sort((a, b) => amenityOrder(a) - amenityOrder(b)) : [],
     image: row.image,

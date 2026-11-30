@@ -223,7 +223,13 @@ function detail(id){
  const adminBtn = state.user && state.user.isAdmin
   ? `<button class="btn btn-outline btn-danger" id="adminDeleteDorm" style="width:100%;margin-top:8px">Delete listing (Admin)</button>`
   : "";
- openModal(`<div class="modal-logo">DORMMETRIC LISTING</div><img class="detail-image" src="${safe(d.image)}" alt="${safe(d.name)}" onerror="this.style.opacity='.2'"><h2 id="modalTitle">${safe(d.name)}</h2><p>⌖ ${safe(d.location)}</p><div class="detail-price">${money(d.price)} <span style="font-size:12px;color:#7d8ea5;font-weight:500">/ month</span></div><p>${safe(d.description)}</p><div class="detail-facts"><div class="detail-fact"><small>Room type</small><strong>${safe(d.room)}</strong></div><div class="detail-fact"><small>Estimated utilities</small><strong>${money(d.utilities)} / month</strong></div><div class="detail-fact"><small>Approx. distance</small><strong>${d.distance} km from campus*</strong></div><div class="detail-fact"><small>Availability</small><strong>${d.available?d.spaces+" spaces listed":"Currently full"}</strong></div></div><strong style="font-size:11px">Listed amenities</strong><div class="detail-amenities">${d.amenities.map(a=>`<span>✓ ${safe(a)}</span>`).join("")}</div><p style="font-size:10px">*Distance and listing details are provided by the dorm owner. Confirm location, price, inclusions, and availability directly with the owner.</p><div class="dorm-review-block"><strong>Student reviews ${d.reviewCount?`(${d.reviewCount})`:""}</strong><div id="dormReviewList"><small>Loading reviews…</small></div></div><button class="btn btn-primary" id="contactOwner" style="width:100%" ${d.available?"":"disabled"}>Request owner contact <span>→</span></button>${adminBtn}`);
+ openModal(`<div class="modal-logo">DORMMETRIC LISTING</div><img class="detail-image" src="${safe(d.image)}" alt="${safe(d.name)}" onerror="this.style.opacity='.2'"><h2 id="modalTitle">${safe(d.name)}</h2><p>⌖ ${safe(d.location)}</p><section class="dorm-map-section"><div class="dorm-map-heading"><strong>Dormitory location</strong>${d.latitude!=null&&d.longitude!=null?`<a class="map-open-link" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${d.latitude},${d.longitude}`)}" target="_blank" rel="noopener">Get directions ↗</a>`:""}</div>${d.latitude!=null&&d.longitude!=null?`<div id="dormDetailMap" class="dorm-map" role="application" aria-label="Interactive map showing ${safe(d.name)}"></div><p class="dorm-map-note">Map pin supplied by the dormitory owner. Drag, zoom, or open directions for navigation.</p>`:`<div class="dorm-map" style="display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#718096;font-size:12px">The owner has not added an exact map location yet. Please contact the owner to confirm the address.</div>`}</section><div class="detail-price">${money(d.price)} <span style="font-size:12px;color:#7d8ea5;font-weight:500">/ month</span></div><p>${safe(d.description)}</p><div class="detail-facts"><div class="detail-fact"><small>Room type</small><strong>${safe(d.room)}</strong></div><div class="detail-fact"><small>Estimated utilities</small><strong>${money(d.utilities)} / month</strong></div><div class="detail-fact"><small>Approx. distance</small><strong>${d.distance} km from campus*</strong></div><div class="detail-fact"><small>Availability</small><strong>${d.available?d.spaces+" spaces listed":"Currently full"}</strong></div></div><strong style="font-size:11px">Listed amenities</strong><div class="detail-amenities">${d.amenities.map(a=>`<span>✓ ${safe(a)}</span>`).join("")}</div><p style="font-size:10px">*Distance and listing details are provided by the dorm owner. Confirm location, price, inclusions, and availability directly with the owner.</p><div class="dorm-review-block"><strong>Student reviews ${d.reviewCount?`(${d.reviewCount})`:""}</strong><div id="dormReviewList"><small>Loading reviews…</small></div></div><button class="btn btn-primary" id="contactOwner" style="width:100%" ${d.available?"":"disabled"}>Request owner contact <span>→</span></button>${adminBtn}`);
+ if(d.latitude!=null && d.longitude!=null && window.L){
+  const detailMap=L.map("dormDetailMap",{scrollWheelZoom:false}).setView([d.latitude,d.longitude],16);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(detailMap);
+  L.marker([d.latitude,d.longitude]).addTo(detailMap).bindPopup(`<strong>${safe(d.name)}</strong><br>${safe(d.location)}`).openPopup();
+  setTimeout(()=>detailMap.invalidateSize(),120);
+ }
  $("#contactOwner").addEventListener("click",()=>contactOwner(d));
  const reviewTarget=$("#dormReviewList");
  api(`/dorms/${d.id}/reviews`).then(({reviews})=>{
@@ -334,7 +340,7 @@ async function inquiriesHtml(){
  return `<div class="dash-list">${inquiries.map(i=>`<div class="dash-row dash-inq"><div class="dash-row-main"><strong>${safe(i.studentName)} <small>for ${safe(i.dormName)}</small></strong><small>✉ <a href="mailto:${safe(i.studentEmail)}">${safe(i.studentEmail)}</a>${i.phone?` · ☎ ${safe(i.phone)}`:""} · ${fmtDate(i.createdAt)}</small><p>${safe(i.message)}</p></div><label class="dash-status">Status<select data-inq="${i.id}">${["new","contacted","accepted","closed"].map(s=>`<option value="${s}" ${s===i.status?"selected":""}>${s[0].toUpperCase()+s.slice(1)}</option>`).join("")}</select></label></div>`).join("")}</div>`;
 }
 function dormFormHtml(d){
- const v=d||{name:"",location:"Alangilan, Batangas City",price:"",utilities:"",room:"Shared Room",spaces:1,distance:"",description:"",amenities:[],isPublished:true,owner:""};
+ const v=d||{name:"",location:"Alangilan, Batangas City",price:"",utilities:"",room:"Shared Room",spaces:1,distance:"",description:"",amenities:[],isPublished:true,owner:"",latitude:null,longitude:null};
  return `<form class="dash-form" id="dormForm" novalidate>
   <h3 class="dash-heading" style="margin-top:0">${d?"Edit listing":"Add a new listing"}</h3>
   <div class="dash-grid">
@@ -348,6 +354,7 @@ function dormFormHtml(d){
    <label>Contact name shown to students<input name="contactName" maxlength="80" value="${safe(v.owner)}" placeholder="${safe(state.user.name)}"></label>
    <label class="span-2">Description<textarea name="description" required minlength="10" maxlength="600" placeholder="Describe the rooms, house rules, and what makes your dorm student-friendly.">${safe(v.description)}</textarea></label>
    <fieldset class="span-2"><legend>Amenities & inclusions</legend><div class="dash-checks">${AMENITIES.map(a=>`<label><input type="checkbox" name="amenities" value="${safe(a)}" ${v.amenities.includes(a)?"checked":""}> ${a}</label>`).join("")}</div></fieldset>
+   <div class="span-2 map-picker-wrap"><strong style="font-size:12px">Pin your dormitory location (optional but recommended)</strong><div class="map-picker-toolbar"><span class="map-coordinates" id="mapCoordinates">${v.latitude!=null&&v.longitude!=null?`Lat ${Number(v.latitude).toFixed(6)}, Lng ${Number(v.longitude).toFixed(6)}`:"No exact location selected"}</span><button class="btn btn-outline btn-sm" type="button" id="useMyLocation">Use my current location</button></div><div id="ownerLocationMap" class="map-picker" role="application" aria-label="Select dormitory location by clicking or dragging the marker"></div><p class="map-help">Click the map to place a marker, or drag the marker to the exact property location. You can also use the location button while at the property.</p><input type="hidden" name="latitude" id="dormLatitude" value="${v.latitude??""}"><input type="hidden" name="longitude" id="dormLongitude" value="${v.longitude??""}"></div>
    <div class="span-2 dash-photo"><label>Photo (JPG, PNG or WebP)<input type="file" id="photoFile" accept="image/png,image/jpeg,image/webp"></label>
     <img id="photoPreview" class="dash-preview ${d?"":"hidden"}" src="${d?safe(d.image):""}" alt="Photo preview"></div>
    <label class="span-2">…or paste a photo link (optional)<input name="image" type="url" placeholder="https://"></label>
@@ -366,6 +373,18 @@ function fileToDataUrl(file){
 }
 function bindDormForm(d){
  pendingImage=null;
+ let ownerMap=null, ownerMarker=null;
+ const latInput=$("#dormLatitude"),lngInput=$("#dormLongitude"),coordsLabel=$("#mapCoordinates");
+ const updateMapPoint=(latlng)=>{latInput.value=latlng.lat.toFixed(7);lngInput.value=latlng.lng.toFixed(7);coordsLabel.textContent=`Lat ${Number(latInput.value).toFixed(6)}, Lng ${Number(lngInput.value).toFixed(6)}`;if(ownerMarker)ownerMarker.setLatLng(latlng);else {ownerMarker=L.marker(latlng,{draggable:true}).addTo(ownerMap).bindPopup("Dormitory location");ownerMarker.on("dragend",()=>updateMapPoint(ownerMarker.getLatLng()));}};
+ if(window.L && $("#ownerLocationMap")){
+  const initial=d&&d.latitude!=null&&d.longitude!=null?[Number(d.latitude),Number(d.longitude)]:[13.7565,121.0583];
+  ownerMap=L.map("ownerLocationMap").setView(initial,d&&d.latitude!=null?16:13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(ownerMap);
+  if(d&&d.latitude!=null&&d.longitude!=null){ownerMarker=L.marker(initial,{draggable:true}).addTo(ownerMap);ownerMarker.on("dragend",()=>updateMapPoint(ownerMarker.getLatLng()));}
+  ownerMap.on("click",e=>updateMapPoint(e.latlng));
+  setTimeout(()=>ownerMap.invalidateSize(),150);
+ }
+ $("#useMyLocation").addEventListener("click",()=>{if(!navigator.geolocation){toast("Location access is not available in this browser.");return;}navigator.geolocation.getCurrentPosition(pos=>{const point={lat:pos.coords.latitude,lng:pos.coords.longitude};ownerMap.setView(point,17);updateMapPoint(point);},()=>toast("Could not get your location. Allow location access or pin the map manually."),{enableHighAccuracy:true,timeout:10000});});
  $("#photoFile").addEventListener("change",async e=>{
   const f=e.target.files[0];if(!f)return;
   try{
@@ -378,7 +397,7 @@ function bindDormForm(d){
   e.preventDefault();
   const f=e.target,btn=f.querySelector("button[type=submit]"),err=$("#formError");
   const fd=new FormData(f);
-  const body={name:fd.get("name"),location:fd.get("location"),price:fd.get("price"),utilities:fd.get("utilities"),room:fd.get("room"),spaces:fd.get("spaces"),distance:fd.get("distance"),contactName:fd.get("contactName"),description:fd.get("description"),amenities:fd.getAll("amenities"),isPublished:f.isPublished.checked};
+  const body={name:fd.get("name"),location:fd.get("location"),price:fd.get("price"),utilities:fd.get("utilities"),room:fd.get("room"),spaces:fd.get("spaces"),distance:fd.get("distance"),contactName:fd.get("contactName"),description:fd.get("description"),amenities:fd.getAll("amenities"),isPublished:f.isPublished.checked,latitude:fd.get("latitude")||null,longitude:fd.get("longitude")||null};
   if(pendingImage)body.imageData=pendingImage;else if(fd.get("image"))body.image=fd.get("image");
   btn.disabled=true;err.textContent="";
   try{
