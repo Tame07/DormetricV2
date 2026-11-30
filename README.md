@@ -175,3 +175,4 @@ The existing API routes for authentication, owner management, student saved list
 - `npm start`
 
 Existing database records are preserved. Startup performs an additive/rebuild migration of the inquiries status constraint and adds `accepted_at` plus the `reviews` table. The session secret is intentionally not distributed; the application creates a new local secret on first startup unless `SESSION_SECRET` is configured in the environment.
+"# DormetricV2" 
